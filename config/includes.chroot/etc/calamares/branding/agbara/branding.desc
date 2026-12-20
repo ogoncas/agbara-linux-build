@@ -1,0 +1,38 @@
+---
+componentName: agbara
+welcomeStyleCalamares: true
+welcomeExpandingLogo: false
+windowExpanding: normal
+windowSize: 900px,600px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         Agbara Linux
+    shortProductName:    Agbara
+    version:             rolling
+    shortVersion:        rolling
+    versionedName:       Agbara Linux (rolling)
+    shortVersionedName:  Agbara rolling
+    bootloaderEntryName: Agbara Linux
+    productUrl:          https://ogoncas.github.io/agbara-linux/
+
+images:
+    productLogo:    "logo.svg"
+    productIcon:    "logo.svg"
+    productWelcome: "welcome.png"
+
+slideshow:    "show.qml"
+slideshowAPI: 2
+
+# As chaves aparecem nas duas grafias (maiuscula e minuscula) de proposito.
+style:
+    SidebarBackground:    "#2f343f"
+    SidebarText:          "#d3dae3"
+    SidebarTextSelect:    "#ffffff"
+    SidebarTextHighlight: "#5294e2"
+    sidebarBackground:    "#2f343f"
+    sidebarText:          "#d3dae3"
+    sidebarTextSelect:    "#ffffff"
+    sidebarTextHighlight: "#5294e2"

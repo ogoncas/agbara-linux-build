@@ -1,0 +1,13 @@
+[Unit]
+Description=Agbara Linux: scan rapido de FAT para o instalador (so no live)
+ConditionKernelCommandLine=boot=live
+After=local-fs.target live-config.service
+Before=display-manager.service lightdm.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/agbara-live-fsckfat
+
+[Install]
+WantedBy=multi-user.target

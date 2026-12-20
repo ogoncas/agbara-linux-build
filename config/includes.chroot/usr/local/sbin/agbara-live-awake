@@ -1,0 +1,61 @@
+#!/bin/sh
+# Mantem a tela sempre acesa durante a sessao live. Roda antes do LightDM, so no live.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+X=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml
+mkdir -p "$X"
+
+# xfce4-power-manager: sem DPMS, sem dim, sem suspensao por inatividade (0 = nunca; 9 = nunca escurecer)
+cat > "$X/xfce4-power-manager.xml" <<EOT
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-power-manager" version="1.0">
+  <property name="xfce4-power-manager" type="empty">
+    <property name="dpms-enabled" type="bool" value="false"/>
+    <property name="dpms-on-ac-sleep" type="uint" value="0"/>
+    <property name="dpms-on-ac-off" type="uint" value="0"/>
+    <property name="dpms-on-battery-sleep" type="uint" value="0"/>
+    <property name="dpms-on-battery-off" type="uint" value="0"/>
+    <property name="brightness-on-ac" type="uint" value="9"/>
+    <property name="brightness-on-battery" type="uint" value="9"/>
+    <property name="inactivity-on-ac" type="uint" value="0"/>
+    <property name="inactivity-on-battery" type="uint" value="0"/>
+  </property>
+</channel>
+EOT
+
+# xfce4-screensaver: sem ativacao automatica (inatividade e suspensao); o bloqueio MANUAL (Super+L) continua funcionando
+# (com /lock/enabled=false o comando --lock e recusado: "Locking disabled by the administrator")
+cat > "$X/xfce4-screensaver.xml" <<EOT
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-screensaver" version="1.0">
+  <property name="saver" type="empty">
+    <property name="idle-activation" type="empty">
+      <property name="enabled" type="bool" value="false"/>
+    </property>
+  </property>
+  <property name="lock" type="empty">
+    <property name="saver-activation" type="empty">
+      <property name="enabled" type="bool" value="false"/>
+    </property>
+    <property name="sleep-activation" type="bool" value="false"/>
+  </property>
+</channel>
+EOT
+
+# Servidor X (tela de login e sessao): sem protecao de tela e sem DPMS
+mkdir -p /etc/lightdm/lightdm.conf.d
+printf '[Seat:*]\nxserver-command=X -s 0 -dpms\n' > /etc/lightdm/lightdm.conf.d/62-agbara-live-awake.conf
+
+# Garantia extra no login: se algo religar a protecao de tela, desliga de novo
+mkdir -p /etc/xdg/autostart
+cat > /etc/xdg/autostart/agbara-live-awake.desktop <<EOT
+[Desktop Entry]
+Type=Application
+Name=Agbara: tela sempre acesa (live)
+Exec=sh -c "xset s off; xset s noblank; xset -dpms"
+OnlyShowIn=XFCE;
+NoDisplay=true
+EOT
+
+echo "agbara: tela sempre acesa na sessao live"
+exit 0

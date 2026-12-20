@@ -1,0 +1,3 @@
+#!/bin/sh
+systemctl enable agbara-live-ntfsinfo.service || true
+exit 0

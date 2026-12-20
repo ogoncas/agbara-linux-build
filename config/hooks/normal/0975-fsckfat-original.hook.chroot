@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+real=$(readlink -f "$(command -v fsck.fat 2>/dev/null || echo /usr/sbin/fsck.fat)")
+[ -f "$real" ] || { echo "ERRO: fsck.fat nao encontrado (pacote dosfstools)" >&2; exit 1; }
+mkdir -p /usr/lib/agbara
+cp -a "$real" /usr/lib/agbara/fsck.fat.real
+chmod +x /usr/lib/agbara/fsck.fat.real
+echo "agbara: fsck.fat original guardado de $real"
+exit 0

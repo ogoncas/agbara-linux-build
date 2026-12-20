@@ -1,0 +1,43 @@
+#!/bin/sh
+# Roda por ultimo entre os hooks normais.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# ---- 1) Ferramentas que o Calamares exige (falha o build se faltar) ----------
+apt-get update -qq || true
+apt-get install -y --no-install-recommends squashfs-tools dosfstools parted gdisk rsync e2fsprogs || true
+for b in unsquashfs mkfs.fat parted sfdisk rsync mkfs.ext4; do
+  if ! command -v "$b" >/dev/null 2>&1; then
+    echo "ERRO: '$b' ausente no chroot - o Calamares nao conseguiria instalar." >&2
+    exit 1
+  fi
+done
+
+# ---- 2) Identidade da distribuicao ----------------------------------------------
+# desvia o os-release do base-files para que upgrades nao o sobrescrevam
+dpkg-divert --local --no-rename --add /usr/lib/os-release >/dev/null 2>&1 || true
+cat > /usr/lib/os-release <<EOT
+PRETTY_NAME="Agbara Linux"
+NAME="Agbara Linux"
+ID=agbara
+ID_LIKE=debian
+VERSION="rolling"
+BUILD_ID=rolling
+VERSION_CODENAME=sid
+HOME_URL="https://ogoncas.github.io/agbara-linux/"
+SUPPORT_URL="https://github.com/ogoncas/agbara-linux-build/issues"
+LOGO=agbara-logo
+ANSI_COLOR="0;34"
+EOT
+ln -sf ../usr/lib/os-release /etc/os-release
+cat > /etc/lsb-release <<EOT
+DISTRIB_ID=Agbara
+DISTRIB_RELEASE=rolling
+DISTRIB_CODENAME=sid
+DISTRIB_DESCRIPTION="Agbara Linux"
+EOT
+printf 'Agbara Linux \\n \\l\n\n' > /etc/issue
+printf 'Agbara Linux\n' > /etc/issue.net
+
+# ---- 3) Troca as logos do Debian nos temas de icones (reaplicado apos upgrades via apt.conf.d) ----
+/usr/local/sbin/agbara-apply-logos || true
+exit 0

@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+B=/etc/calamares/branding/agbara
+rsvg-convert -w 1024 -h 576 /usr/share/agbara/art/welcome.svg -o "$B/welcome.png"
+for n in 1 2 3 4; do
+  rsvg-convert -w 960 -h 600 /usr/share/agbara/art/slide$n.svg -o "$B/slide$n.png"
+done
+exit 0

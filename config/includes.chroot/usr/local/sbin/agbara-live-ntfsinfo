@@ -1,0 +1,13 @@
+#!/bin/sh
+# So no live: desvia o ntfsinfo para o kpmcore/Calamares nao escanear o NTFS
+# (esse scan nao tem limite de tempo e travava o instalador).
+# O desvio fica na camada gravavel do live e nao entra no sistema instalado,
+# porque o Calamares copia o squashfs, e la o ntfsinfo continua normal.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+for f in /usr/bin/ntfsinfo /usr/sbin/ntfsinfo /bin/ntfsinfo; do
+  if [ -e "$f" ] || [ -L "$f" ]; then
+    dpkg-divert --local --rename --divert "$f.desativado" --add "$f" >/dev/null 2>&1 \
+      && echo "agbara: $f desviado (scan NTFS do Calamares desativado no live)"
+  fi
+done
+exit 0

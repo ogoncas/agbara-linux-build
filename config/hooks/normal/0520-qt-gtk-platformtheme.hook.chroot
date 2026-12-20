@@ -1,0 +1,10 @@
+#!/bin/sh
+# Instala o platformtheme gtk3 da mesma versão de Qt do Calamares (Qt5 ou Qt6)
+apt-get update -qq || true
+if ldd /usr/bin/calamares 2>/dev/null | grep -q 'libQt6Core'; then
+  P=qt6-gtk-platformtheme
+else
+  P=qt5-gtk-platformtheme
+fi
+apt-get install -y --no-install-recommends "$P" || true
+exit 0

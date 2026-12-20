@@ -1,0 +1,21 @@
+#!/bin/sh
+# Gera ~/agbara-diag.txt com tudo que ajuda a entender um travamento do instalador.
+OUT="${HOME}/agbara-diag.txt"
+{
+  echo "== data =="; date
+  echo "== boot =="; cat /proc/cmdline
+  if [ -d /sys/firmware/efi ]; then echo "modo: UEFI"; else echo "modo: BIOS"; fi
+  echo "== lsblk =="; lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINT,MODEL,TRAN
+  echo "== fsck.fat sobreposto? =="; findmnt -n /usr/sbin/fsck.fat 2>&1; systemctl status agbara-live-fsckfat --no-pager 2>&1 | head -8
+  echo "== processos (arvore completa) =="; ps -eFH 2>/dev/null | head -150
+  echo "== CPU por thread do calamares =="
+  pid=$(pgrep -x calamares | head -1)
+  if [ -n "$pid" ]; then top -H -b -n 1 -p "$pid" 2>&1 | head -25; else echo "calamares nao esta em execucao"; fi
+  echo "== parted -ls (limite 60 s) =="; sudo timeout 60 parted -ls 2>&1; echo "saida=$?"
+  echo "== dmesg (ultimas 60 linhas) =="; sudo dmesg | tail -60
+  echo "== log do instalador (/tmp/agbara-calamares.log) =="; tail -n 120 /tmp/agbara-calamares.log 2>/dev/null
+  for f in $(sudo find /root /home -name session.log -path '*alamares*' 2>/dev/null); do
+    echo "== $f =="; sudo tail -n 120 "$f"
+  done
+} > "$OUT" 2>&1
+echo "Diagnostico salvo em $OUT"

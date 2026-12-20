@@ -1,0 +1,9 @@
+#!/bin/sh
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+real=$(readlink -f "$(command -v fsck.fat)" 2>/dev/null) || exit 0
+[ -n "$real" ] && [ -f "$real" ] || exit 0
+[ -x /usr/lib/agbara/fsck.fat.shim ] && [ -x /usr/lib/agbara/fsck.fat.real ] || exit 0
+# ja sobreposto?
+if findmnt -n "$real" >/dev/null 2>&1; then exit 0; fi
+mount --bind /usr/lib/agbara/fsck.fat.shim "$real" && echo "agbara: fsck.fat do instalador sobreposto em $real"
+exit 0

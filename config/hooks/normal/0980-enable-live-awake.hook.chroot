@@ -1,0 +1,3 @@
+#!/bin/sh
+systemctl enable agbara-live-awake.service || true
+exit 0

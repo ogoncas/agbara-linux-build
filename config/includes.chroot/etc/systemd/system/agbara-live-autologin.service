@@ -1,0 +1,14 @@
+[Unit]
+Description=Agbara Linux: autologin apenas na sessao live
+ConditionKernelCommandLine=boot=live
+After=live-config.service
+Wants=live-config.service
+Before=display-manager.service lightdm.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/agbara-live-autologin
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,34 @@
+#!/bin/sh
+# Troca o menu de aplicativos padrao ("applicationsmenu") pelo xfce4-modern-menu
+# no painel do /etc/skel. O nome interno do plugin e descoberto no .desktop do pacote.
+set -e
+
+PLUG_DIR="${PLUG_DIR:-/usr/share/xfce4/panel/plugins}"
+PANEL="${PANEL:-/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml}"
+[ -f "$PANEL" ] || { echo "ERRO: $PANEL nao encontrado" >&2; exit 1; }
+
+PLUG_DIR="$PLUG_DIR" PANEL="$PANEL" python3 - <<'PY'
+import glob, os, re, sys
+
+plug_dir, panel = os.environ["PLUG_DIR"], os.environ["PANEL"]
+
+cands = []
+for f in sorted(glob.glob(os.path.join(plug_dir, "*.desktop"))):
+    base = os.path.basename(f)[:-len(".desktop")]
+    txt = open(f, encoding="utf-8", errors="replace").read()
+    if "modern" in base.lower() and "menu" in base.lower():
+        m = re.search(r"^X-XFCE-Internal-Name\s*=\s*(\S+)", txt, re.M)
+        cands.append(m.group(1) if m else base)
+if not cands:
+    sys.exit("ERRO: plugin do xfce4-modern-menu nao encontrado em " + plug_dir)
+name = cands[0]
+
+s = open(panel, encoding="utf-8").read()
+pat = re.compile(r'<property name="plugin-1" type="string" value="applicationsmenu"(?:/>|>.*?</property>)', re.S)
+if not pat.search(s):
+    sys.exit("ERRO: plugin-1 (applicationsmenu) nao encontrado em " + panel)
+s = pat.sub('<property name="plugin-1" type="string" value="%s"/>' % name, s, count=1)
+open(panel, "w", encoding="utf-8").write(s)
+print("agbara: plugin-1 do painel agora e '%s'" % name)
+PY
+exit 0

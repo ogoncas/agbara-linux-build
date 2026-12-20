@@ -1,0 +1,22 @@
+#!/bin/sh
+# So no live: coloca "Instalar Agbara Linux" na area de trabalho (confiavel, sem aviso).
+# Fora do live (sistema instalado) nao faz nada.
+grep -qw 'boot=live' /proc/cmdline 2>/dev/null || exit 0
+SRC=/usr/share/applications/agbara-installer.desktop
+[ -f "$SRC" ] || exit 0
+
+# espera o xdg-user-dirs-update criar a pasta localizada ("Area de Trabalho")
+i=0
+while [ "$i" -lt 15 ] && [ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/user-dirs.dirs" ]; do
+  i=$((i + 1)); sleep 1
+done
+DESK=$(xdg-user-dir DESKTOP 2>/dev/null)
+[ -n "$DESK" ] || DESK="$HOME/Desktop"
+mkdir -p "$DESK"
+
+DEST="$DESK/agbara-installer.desktop"
+cp -f "$SRC" "$DEST"
+chmod +x "$DEST"
+# marca o lancador como confiavel para o Thunar/xfdesktop nao perguntar
+gio set "$DEST" metadata::xfce-exe-checksum "$(sha256sum "$DEST" | cut -d' ' -f1)" 2>/dev/null || true
+exit 0
