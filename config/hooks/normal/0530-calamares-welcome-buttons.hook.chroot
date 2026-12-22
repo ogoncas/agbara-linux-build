@@ -1,6 +1,0 @@
-#!/bin/sh
-f=/etc/calamares/modules/welcome.conf
-if [ -f "$f" ]; then
-  sed -i -E 's/^(showSupportUrl|showKnownIssuesUrl|showReleaseNotesUrl|showDonateUrl)[[:space:]]*:.*/\1: false/' "$f"
-fi
-exit 0

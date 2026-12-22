@@ -1,6 +1,0 @@
-#!/bin/sh
-set -e
-systemctl enable lightdm.service NetworkManager.service || true
-# Garantia: nada de whisker/picom
-apt-get purge -y xfce4-whiskermenu-plugin picom 2>/dev/null || true
-systemctl enable agbara-live-autologin.service || true

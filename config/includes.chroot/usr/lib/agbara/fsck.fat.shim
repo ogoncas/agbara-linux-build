@@ -1,7 +1,0 @@
-#!/bin/sh
-# O instalador (kpmcore) chama exatamente: fsck.fat -n -v <dispositivo>
-# Esse modo percorre o disco inteiro; aqui responde na hora, sem informacao de uso.
-if [ $# -eq 3 ] && [ "$1" = "-n" ] && [ "$2" = "-v" ]; then
-  exit 1
-fi
-exec /usr/lib/agbara/fsck.fat.real "$@"

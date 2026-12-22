@@ -1,4 +1,0 @@
-#!/bin/sh
-set -e
-rsvg-convert -w 1920 -h 1080 /usr/share/backgrounds/agbara/agbara-dark.svg \
-  -o /usr/share/backgrounds/agbara/agbara-dark.png

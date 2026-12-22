@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Agbara Wallpaper Fix
-Exec=/usr/local/bin/agbara-fix-wallpaper.sh
-OnlyShowIn=XFCE;
-NoDisplay=true

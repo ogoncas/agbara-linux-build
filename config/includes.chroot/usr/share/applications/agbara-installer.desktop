@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Instalar Agbara Linux
-Comment=Instalar o Agbara Linux no disco
-Exec=/usr/local/bin/agbara-installer
-Icon=agbara-logo
-Terminal=false
-Categories=System;

@@ -1,3 +1,0 @@
-#!/bin/sh
-systemctl enable agbara-live-favorites.service || true
-exit 0

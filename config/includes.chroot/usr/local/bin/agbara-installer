@@ -1,9 +1,0 @@
-#!/bin/sh
-# Fusion + platformtheme gtk3 (Arc-Dark) + QSS do branding.
-# Debug detalhado so se AGBARA_DEBUG=1; o log fica em /tmp.
-LOG=/tmp/agbara-calamares.log
-echo "=== $(date) ===" >> "$LOG"
-DBG=""
-[ "${AGBARA_DEBUG:-0}" = "1" ] && DBG="-d"
-sudo -E env QT_STYLE_OVERRIDE=Fusion QT_QPA_PLATFORMTHEME=gtk3 GTK_THEME=Arc-Dark \
-  calamares $DBG "$@" 2>&1 | tee -a "$LOG"

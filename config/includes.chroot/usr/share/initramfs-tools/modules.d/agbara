@@ -1,9 +1,0 @@
-# Agbara: teclado/USB carregados cedo (senha do LUKS). Fora de /etc/initramfs-tools/modules
-# para nao sobrescrever o conffile do pacote.
-xhci_pci
-xhci_hcd
-ehci_pci
-usbhid
-hid_generic
-i8042
-atkbd

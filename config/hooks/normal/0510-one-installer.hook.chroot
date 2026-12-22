@@ -1,8 +1,0 @@
-#!/bin/sh
-# Mantem so o atalho "Instalar Agbara Linux"; remove os do Calamares/Debian.
-for f in /usr/share/applications/*.desktop; do
-  [ "$f" = /usr/share/applications/agbara-installer.desktop ] && continue
-  grep -q -i 'calamares' "$f" && rm -f "$f"
-done
-
-exit 0
