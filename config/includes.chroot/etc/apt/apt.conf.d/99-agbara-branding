@@ -1,0 +1,2 @@
+// Reaplica as logos do Agbara se um upgrade trouxer as do Debian de volta
+DPkg::Post-Invoke { "[ -x /usr/local/sbin/agbara-apply-logos ] && /usr/local/sbin/agbara-apply-logos || true"; };

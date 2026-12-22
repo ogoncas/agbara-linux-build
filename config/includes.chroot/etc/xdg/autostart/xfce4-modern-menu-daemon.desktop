@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Xfce4 Modern Menu (daemon)
+Exec=xfce4-modern-menu --daemon
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

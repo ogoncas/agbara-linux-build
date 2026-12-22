@@ -1,0 +1,10 @@
+#!/bin/sh
+# Recompila os schemas para aplicar o override do Mousepad.
+# Se o override for rejeitado, remove so ele e recompila (nunca deixa os schemas quebrados).
+S=/usr/share/glib-2.0/schemas
+if ! glib-compile-schemas "$S"; then
+  echo "AVISO: override do Mousepad rejeitado; removendo." >&2
+  rm -f "$S/90_agbara-mousepad.gschema.override"
+  glib-compile-schemas "$S"
+fi
+exit 0

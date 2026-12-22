@@ -1,0 +1,14 @@
+[Unit]
+Description=Agbara Linux: tela sempre acesa na sessao live
+ConditionKernelCommandLine=boot=live
+After=live-config.service
+Wants=live-config.service
+Before=display-manager.service lightdm.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/agbara-live-awake
+
+[Install]
+WantedBy=multi-user.target

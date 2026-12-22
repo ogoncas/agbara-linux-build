@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+D=/usr/share/agbara/boot
+mkdir -p "$D"
+rsvg-convert -w 1280 -h 720 /usr/share/agbara/art/boot-bg.svg -o "$D/background.png"
+rsvg-convert -w 640 -h 480 /usr/share/agbara/art/boot-splash.svg -o "$D/splash.png"
+for s in c n ne e se s sw w nw; do
+  rsvg-convert -w 4 -h 4 /usr/share/agbara/art/boot-select.svg -o "$D/select_$s.png"
+done
+exit 0

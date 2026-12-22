@@ -1,0 +1,11 @@
+#!/bin/sh
+# Converte a arte (SVG) do instalador para PNG: boas-vindas e slides da tela de instalacao.
+set -e
+D=/usr/share/agbara-installer/art
+mkdir -p "$D"
+rsvg-convert -w 192 -h 192 /usr/share/pixmaps/agbara-logo.svg -o "$D/logo.png"
+rsvg-convert -w 1024 -h 576 /usr/share/agbara/art/welcome.svg -o "$D/welcome.png"
+for n in 1 2 3 4; do
+  rsvg-convert -w 960 -h 600 /usr/share/agbara/art/slide$n.svg -o "$D/slide$n.png"
+done
+exit 0

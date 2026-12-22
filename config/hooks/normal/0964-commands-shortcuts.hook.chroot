@@ -1,0 +1,66 @@
+#!/bin/sh
+# Reescreve o bloco "commands" do arquivo de atalhos do /etc/skel a partir dos padroes instalados.
+set -e
+command -v python3 >/dev/null 2>&1 || { apt-get update -qq || true; apt-get install -y python3-minimal; }
+
+SRC=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml
+DST=/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml
+[ -f "$SRC" ] || { echo "ERRO: $SRC nao encontrado" >&2; exit 1; }
+[ -f "$DST" ] || { echo "ERRO: $DST nao encontrado" >&2; exit 1; }
+
+SRC="$SRC" DST="$DST" python3 - <<'PY'
+import copy, os, sys
+import xml.etree.ElementTree as ET
+
+SRC, DST = os.environ["SRC"], os.environ["DST"]
+
+default = ET.parse(SRC).getroot().find("property[@name='commands']/property[@name='default']")
+if default is None:
+    sys.exit("ERRO: sem arvore commands/default em " + SRC)
+
+# atalhos do Agbara (chave -> comando)
+ADD = {
+    "<Super>d":        "rofi -show drun",
+    "<Alt>F2":         "rofi -show run",
+    "<Super>Tab":      "rofi -show window",
+    "<Super>Return":   "xfce4-terminal",
+    "<Super>KP_Enter": "xfce4-terminal",
+    "Print":           "xfce4-screenshooter",
+    "<Super>l":        "xflock4",
+}
+
+tree = ET.parse(DST)
+root = tree.getroot()
+for antigo in root.findall("property[@name='commands']"):
+    root.remove(antigo)
+
+prov = ET.SubElement(root, "property", {"name": "commands", "type": "empty"})
+custom = copy.deepcopy(default)
+custom.set("name", "custom")
+custom.insert(0, ET.Element("property", {"name": "override", "type": "bool", "value": "true"}))
+
+def set_cmd(key, cmd):
+    for p in list(custom.findall("property")):
+        if p.get("name") == key:
+            if p.get("value") == cmd:
+                return            # ja e o padrao: mantem como esta
+            custom.remove(p)
+    custom.append(ET.Element("property", {"name": key, "type": "string", "value": cmd}))
+
+for k, v in ADD.items():
+    set_cmd(k, v)
+prov.append(custom)
+
+ET.indent(root, space="  ")
+tree.write(DST, xml_declaration=True, encoding="UTF-8")
+
+# conferencia
+chk = ET.parse(DST).getroot()
+c = chk.find("property[@name='commands']/property[@name='custom']")
+cmds = {p.get("name"): p.get("value") for p in c.findall("property")}
+assert c.find("property[@name='override']").get("value") == "true"
+for k, v in ADD.items():
+    assert cmds.get(k) == v, k
+print("agbara: commands/custom com %d atalhos (padroes + Rofi + Super+Enter + Print + Super+L)" % (len(cmds) - 1))
+PY
+exit 0

@@ -1,0 +1,12 @@
+[Unit]
+Description=Agbara Linux: ajustes rapidos do primeiro boot
+ConditionKernelCommandLine=!boot=live
+After=local-fs.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/agbara-postinstall
+
+[Install]
+WantedBy=multi-user.target
