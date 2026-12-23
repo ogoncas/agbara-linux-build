@@ -1,0 +1,7 @@
+[user]
+indicatorStyle=2
+inactiveIndicatorStyle=2
+noWindowsListIfSingle=false
+indicatorColor=rgb(153,193,241)
+inactiveColor=rgb(192,191,188)
+pinned=chromium;thunar;io.github.xfcestore.Store;org.xfce.mousepad;xfce4-terminal;

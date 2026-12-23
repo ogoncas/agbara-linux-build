@@ -1,0 +1,11 @@
+configuration {
+    modi: "drun,run,window";
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
+    font: "Noto Sans 11";
+    drun-display-format: "{name}";
+    display-drun: "Apps";
+    display-run: "Exec";
+    display-window: "Janelas";
+}
+@theme "arc-dark"

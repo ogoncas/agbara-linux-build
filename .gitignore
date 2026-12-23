@@ -1,0 +1,22 @@
+# Gerados pelo live-build (nao versionar)
+/chroot/
+/binary/
+/cache/
+/.build/
+/source/
+*.iso
+*.iso.zsync
+live-image-*
+build.log
+/config/binary
+/config/bootstrap
+/config/chroot
+/config/common
+/config/source
+/config/package-lists/live.list.chroot
+/config/hooks/live/
+# Atalhos para hooks padrao do live-build (quebram fora do container)
+/config/hooks/normal/[1-9]???-*
+!/config/hooks/normal/9100-agbara-bootloader.hook.binary
+!/config/hooks/normal/9998-fix-agbara-wallpaper-dir.hook.chroot
+__pycache__/

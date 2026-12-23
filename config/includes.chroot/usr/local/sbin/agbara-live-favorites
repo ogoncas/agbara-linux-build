@@ -1,0 +1,21 @@
+#!/bin/sh
+# So no live: poe "Instalar Agbara Linux" nos favoritos do xfce4-modern-menu do usuario live.
+# Roda antes do LightDM, para o menu ja ler o arquivo na primeira abertura.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ID="agbara-installer.desktop"
+USER_LIVE="${LIVE_USER:-$(getent passwd 1000 | cut -d: -f1)}"
+[ -n "$USER_LIVE" ] || exit 0
+HOME_LIVE="${LIVE_HOME:-$(getent passwd "$USER_LIVE" | cut -d: -f6)}"
+[ -d "$HOME_LIVE" ] || exit 0
+
+DIR="$HOME_LIVE/.config/xfce4-modern-menu"
+FILE="$DIR/favorites.ini"
+mkdir -p "$DIR"
+
+if [ ! -f "$FILE" ] || ! grep -q '^ids=' "$FILE"; then
+  printf '[Favorites]\nids=%s;\n' "$ID" > "$FILE"
+elif ! grep -q "$ID" "$FILE"; then
+  sed -i "s|^ids=|ids=$ID;|" "$FILE"
+fi
+chown -R "$USER_LIVE:" "$HOME_LIVE/.config" 2>/dev/null || chown -R "$USER_LIVE" "$HOME_LIVE/.config"
+exit 0

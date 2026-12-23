@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#2b2f3a"/><stop offset="1" stop-color="#3d4252"/></linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#5294e2" stop-opacity="0.3"/><stop offset="1" stop-color="#5294e2" stop-opacity="0"/></radialGradient>
+  
+</defs>
+<rect width="960" height="600" fill="url(#bg)"/>
+
+<text x="480" y="90" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="38" font-weight="bold" fill="#d3dae3">Tudo a um atalho de distância</text>
+<text x="480" y="128" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="18" fill="#8f98a8">Pressione <tspan fill="#5294e2" font-weight="bold">Super + D</tspan> para abrir o lançador</text>
+<g font-family="Noto Sans, sans-serif">
+  <rect x="230" y="170" width="500" height="340" rx="8" fill="#383c4a" stroke="#2b2e39"/>
+  <rect x="250" y="190" width="460" height="46" rx="4" fill="#404552" stroke="#5294e2"/>
+  <text x="268" y="220" font-size="18" fill="#5294e2">Apps</text><text x="330" y="220" font-size="18" fill="#7c818c">Pesquisar...</text>
+  <rect x="250" y="252" width="460" height="46" rx="4" fill="#5294e2"/><circle cx="278" cy="275" r="12" fill="#ffffff" fill-opacity="0.9"/><text x="304" y="281" font-size="18" fill="#ffffff">Chromium</text>
+  <circle cx="278" cy="329" r="12" fill="#5ec0d0"/><text x="304" y="335" font-size="18" fill="#d3dae3">Terminal</text>
+  <circle cx="278" cy="383" r="12" fill="#39ad85"/><text x="304" y="389" font-size="18" fill="#d3dae3">Arquivos</text>
+  <circle cx="278" cy="437" r="12" fill="#cc8b57"/><text x="304" y="443" font-size="18" fill="#d3dae3">Editor de texto</text>
+</g>
+<text x="480" y="560" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="16" fill="#6e7686">Alt + F2 executa comandos · Super + Tab alterna janelas</text>
+</svg>

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Agbara Live Desktop Icon
+Exec=/usr/local/bin/agbara-live-desktop-icon
+OnlyShowIn=XFCE;
+NoDisplay=true

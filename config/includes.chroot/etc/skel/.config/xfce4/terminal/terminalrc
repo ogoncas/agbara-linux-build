@@ -1,0 +1,15 @@
+[Configuration]
+FontName=Monospace 10
+MiscAlwaysShowTabs=FALSE
+MiscBell=FALSE
+MiscDefaultGeometry=100x28
+ScrollingBar=TERMINAL_SCROLLBAR_NONE
+ColorForeground=#d3dae3
+ColorBackground=#2f343f
+ColorCursor=#5294e2
+ColorCursorUseDefault=FALSE
+ColorSelection=#ffffff
+ColorSelectionBackground=#5294e2
+ColorSelectionUseDefault=FALSE
+ColorBoldUseDefault=TRUE
+ColorPalette=#404552;#cc575d;#39ad85;#cc8b57;#5294e2;#a67fb5;#5ec0d0;#d3dae3;#5c6070;#f04a50;#5fd7a7;#e8a96e;#7eb3f2;#c9a0dc;#7fd4e0;#ffffff

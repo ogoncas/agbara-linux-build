@@ -1,0 +1,14 @@
+[Unit]
+Description=Agbara Linux: finaliza os pacotes do primeiro boot (em segundo plano)
+ConditionKernelCommandLine=!boot=live
+After=agbara-postinstall.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 30
+ExecStart=/usr/local/sbin/agbara-postinstall-pkgs
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

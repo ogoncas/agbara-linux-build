@@ -1,0 +1,17 @@
+#!/bin/sh
+# Gera ~/agbara-diag.txt com tudo que ajuda a entender um travamento do instalador.
+OUT="${HOME}/agbara-diag.txt"
+{
+  echo "== data =="; date
+  echo "== boot =="; cat /proc/cmdline
+  if [ -d /sys/firmware/efi ]; then echo "modo: UEFI"; else echo "modo: BIOS"; fi
+  echo "== lsblk =="; lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINT,MODEL,TRAN
+  echo "== montagens do instalador =="; findmnt -R /target 2>&1 | head -20; ls /dev/mapper 2>&1
+  echo "== processos (arvore completa) =="; ps -eFH 2>/dev/null | head -150
+  echo "== instalador em execucao? =="
+  pgrep -af agbara-installer || echo "o instalador nao esta em execucao"
+  echo "== parted -ls (limite 60 s) =="; sudo timeout 60 parted -ls 2>&1; echo "saida=$?"
+  echo "== dmesg (ultimas 60 linhas) =="; sudo dmesg | tail -60
+  echo "== log do instalador (/tmp/agbara-installer.log) =="; tail -n 200 /tmp/agbara-installer.log 2>/dev/null
+} > "$OUT" 2>&1
+echo "Diagnostico salvo em $OUT"

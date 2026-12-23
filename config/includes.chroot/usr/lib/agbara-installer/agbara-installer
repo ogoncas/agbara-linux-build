@@ -1,0 +1,28 @@
+#!/usr/bin/python3
+# -*- coding: utf-8 -*-
+"""Instalador do Agbara Linux (GTK3). Use --dry-run para testar sem gravar nada."""
+import argparse
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--dry-run", action="store_true",
+                    help="mostra os comandos no log, sem alterar discos")
+    ap.add_argument("--worker", action="store_true",
+                    help="(interno) processo root que executa a instalacao; plano via stdin")
+    args = ap.parse_args()
+    if args.worker:
+        if os.geteuid() != 0 and not args.dry_run:
+            sys.exit("O processo de instalacao precisa rodar como root.")
+        import backend
+        sys.exit(backend.worker_main(dry_run=args.dry_run))
+    import ui   # interface: roda como o usuario da sessao; so o worker usa root (via sudo)
+    ui.run(dry_run=args.dry_run)
+
+
+if __name__ == "__main__":
+    main()
