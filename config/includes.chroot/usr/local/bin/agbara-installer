@@ -1,4 +1,0 @@
-#!/bin/sh
-# Abre o instalador do Agbara Linux (GTK3) como o usuario da sessao.
-# So o processo auxiliar de instalacao usa root (via sudo). Log: /tmp/agbara-installer.log
-exec /usr/bin/python3 /usr/lib/agbara-installer/agbara-installer "$@"

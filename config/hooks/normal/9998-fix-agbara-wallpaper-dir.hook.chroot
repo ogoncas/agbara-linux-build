@@ -1,9 +1,0 @@
-#!/bin/sh
-set -e
-
-# 'default' dentro da pasta do Agbara, para quem procurar o fundo padrao do desktop-base
-ln -sfn agbara-dark.png /usr/share/backgrounds/agbara/default
-
-mkdir -p /usr/share/images
-rm -rf /usr/share/images/desktop-base
-ln -sfn /usr/share/backgrounds/agbara /usr/share/images/desktop-base

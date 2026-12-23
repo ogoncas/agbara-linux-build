@@ -1,3 +1,0 @@
-Package: cinnamon* muffin* cjs* nemo* gnome-flashback* gnome-shell mate-polkit lxpolkit ukui-polkit lxqt-policykit polkit-kde-agent-1 hyprpolkitagent lomiri-polkit-agent phosh
-Pin: version *
-Pin-Priority: -1
