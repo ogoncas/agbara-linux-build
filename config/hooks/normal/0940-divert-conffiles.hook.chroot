@@ -1,0 +1,21 @@
+#!/bin/sh
+# Instala as versoes do Agbara de arquivos que sao conffiles de pacotes (greeter do LightDM,
+# xfdesktop). O original vai para <arquivo>.distrib via dpkg-divert; assim o dpkg nunca ve o
+# arquivo "modificado" e as atualizacoes do pacote nao geram prompt de conffile.
+# As versoes do Agbara ficam em /usr/share/agbara/conffiles (mesma arvore de caminhos).
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+S=/usr/share/agbara/conffiles
+[ -d "$S" ] || exit 0
+status=0
+find "$S" -type f | while IFS= read -r src; do
+  f="${src#"$S"}"
+  mkdir -p "$(dirname "$f")"
+  # so desvia se o arquivo pertence a um pacote e ainda nao esta desviado
+  if dpkg -S "$f" >/dev/null 2>&1 && [ -z "$(dpkg-divert --list "$f")" ]; then
+    dpkg-divert --local --rename --divert "$f.distrib" --add "$f" || exit 1
+  fi
+  cp -f "$src" "$f" || exit 1
+  echo "agbara: $f instalado (original em $f.distrib quando desviado)"
+done || status=1
+[ "$status" -eq 0 ] && rm -rf "$S"
+exit "$status"

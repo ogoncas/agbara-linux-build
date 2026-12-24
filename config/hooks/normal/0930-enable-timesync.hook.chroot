@@ -1,0 +1,3 @@
+#!/bin/sh
+systemctl enable systemd-timesyncd.service || true
+exit 0

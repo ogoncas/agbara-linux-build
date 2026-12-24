@@ -1,0 +1,20 @@
+#!/bin/sh
+set -e
+# papirus-folders v1.14.0, fixado pelo commit (tag pode ser movida) e conferido por SHA-256.
+# Para atualizar, troque o commit E o hash.
+COMMIT=0f838ee5679229e3a3e97e3b333c222c9e9615b4
+SHA256=b30a6848a00690302accffc050549218b0b114d3178b28bd3a16891817821b06
+TMP=$(mktemp)
+curl -fsSL "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-folders/$COMMIT/papirus-folders" \
+  -o "$TMP"
+if ! echo "$SHA256  $TMP" | sha256sum -c --status; then
+  rm -f "$TMP"
+  echo "ERRO: o papirus-folders baixado nao confere com o SHA-256 esperado" >&2
+  exit 1
+fi
+install -m 755 "$TMP" /usr/local/bin/papirus-folders
+rm -f "$TMP"
+if papirus-folders -l --theme Papirus-Dark | grep -qi nordic; then C=nordic; else C=bluegrey; fi
+papirus-folders -C "$C" --theme Papirus-Dark
+gtk-update-icon-cache -f /usr/share/icons/Papirus-Dark || true
+gtk-update-icon-cache -f /usr/share/icons/hicolor || true

@@ -1,0 +1,30 @@
+#!/bin/sh
+# Esconde dos menus os atalhos genericos do Xfce (Emulador de Terminal, Gerenciador de
+# Arquivos, Cliente de Email, Navegador Web), o "Executar Programa...", o
+# "Localizador de Programa" e o "Encerrar sessao". Os arquivos sao achados pelo nome OU pelo conteudo, porque o
+# nome muda entre versoes do Xfce (exo-*.desktop -> xfce4-*.desktop).
+# O override fica em /usr/local/share/applications (mesmo ID, tem prioridade sobre /usr/share).
+APPS="${APPS:-/usr/share/applications}"
+OUT="${OUT:-/usr/local/share/applications}"
+mkdir -p "$OUT"
+n=0
+for f in "$APPS"/*.desktop; do
+  [ -f "$f" ] || continue
+  b=$(basename "$f")
+  hide=0
+  case "$b" in
+    exo-terminal-emulator.desktop|exo-file-manager.desktop|exo-mail-reader.desktop|exo-web-browser.desktop) hide=1 ;;
+    xfce4-terminal-emulator.desktop|xfce4-file-manager.desktop|xfce4-mail-reader.desktop|xfce4-web-browser.desktop) hide=1 ;;
+    xfce4-run.desktop|xfce4-appfinder.desktop) hide=1 ;;
+    xfce4-session-logout.desktop) hide=1 ;;   # Encerrar sessao
+  esac
+  if grep -qE '^Exec=.*launch[= ]+(TerminalEmulator|FileManager|MailReader|WebBrowser)' "$f"; then hide=1; fi
+  if grep -qE '^Exec=(/usr/bin/)?xfce4-session-logout( |$)' "$f"; then hide=1; fi
+  [ "$hide" = 1 ] || continue
+  name=$(grep -m1 '^Name=' "$f" || echo 'Name=oculto')
+  printf '[Desktop Entry]\nType=Application\n%s\nExec=true\nNoDisplay=true\nHidden=true\n' "$name" > "$OUT/$b"
+  echo "agbara: $b oculto do menu"
+  n=$((n + 1))
+done
+echo "agbara: $n itens ocultos"
+exit 0

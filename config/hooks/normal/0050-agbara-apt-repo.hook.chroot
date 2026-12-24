@@ -1,0 +1,52 @@
+#!/bin/sh
+# Adiciona o repositorio agbara-apt com a chave FIXADA no projeto e limitado por pin aos
+# pacotes do Agbara. AGBARA_ROOT existe so para teste fora do chroot.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export DEBIAN_FRONTEND=noninteractive
+set -e
+R="${AGBARA_ROOT:-}"
+
+FPR=7F67DD0BD665538A227BC4402D42516199AE3329
+KEY="$R/usr/share/agbara/keys/agbara-apt.asc"
+KEYRING="$R/etc/apt/keyrings/agbara-apt.gpg"
+PKGS="xfce-store gerenciador-usuario xfce4-modern-menu qogir-cursor-theme agbara-snapshots"
+
+apt-get update -qq
+apt-get install -y --no-install-recommends gnupg ca-certificates curl
+
+# Exporta SO a chave com a impressao digital esperada: outras chaves no arquivo sao descartadas
+mkdir -p "$R/etc/apt/keyrings"
+G=$(mktemp -d)
+if ! gpg --homedir "$G" --batch -q --import "$KEY" \
+   || ! gpg --homedir "$G" --batch --export "$FPR" > "$KEYRING" \
+   || [ ! -s "$KEYRING" ]; then
+  rm -rf "$G" "$KEYRING"
+  echo "ERRO: a chave $FPR nao esta em $KEY" >&2
+  exit 1
+fi
+gpgconf --homedir "$G" --kill all >/dev/null 2>&1 || true
+rm -rf "$G"
+chmod 644 "$KEYRING"
+
+# O pin vem ANTES do repositorio: nada dele pode ser instalado, exceto os pacotes listados
+mkdir -p "$R/etc/apt/preferences.d" "$R/etc/apt/sources.list.d"
+cat > "$R/etc/apt/preferences.d/agbara-apt" <<EOT
+Package: *
+Pin: origin ogoncas.github.io
+Pin-Priority: -1
+
+Package: $PKGS
+Pin: origin ogoncas.github.io
+Pin-Priority: 500
+EOT
+chmod 644 "$R/etc/apt/preferences.d/agbara-apt"
+
+echo "deb [signed-by=/etc/apt/keyrings/agbara-apt.gpg] https://ogoncas.github.io/agbara-apt/ ./" \
+  > "$R/etc/apt/sources.list.d/agbara-apt.list"
+
+apt-get update
+if ! apt-get install -y --no-install-recommends $PKGS; then
+  echo "ERRO: nao foi possivel instalar os pacotes do repositorio agbara-apt: $PKGS" >&2
+  exit 1
+fi
+exit 0
