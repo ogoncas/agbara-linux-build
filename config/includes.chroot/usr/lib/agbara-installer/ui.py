@@ -14,6 +14,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk  # noqa: E402
 
+import avatar  # noqa: E402
 import backend  # noqa: E402
 
 ART_DIR = "/usr/share/agbara-installer/art"
@@ -60,8 +61,20 @@ CSS = b"""
 #navbar button.danger { background-color: #f04a50; border-color: #8f2227; }
 #navbar button.danger:hover { background-color: #f3686d; }
 #navbar button.danger:active { background-color: #d63b41; }
+#avatar-edit { padding: 0; border: 2px solid transparent; background-image: none;
+               background-color: transparent; box-shadow: none; }
+#avatar-edit:hover, #avatar-edit:focus { border-color: #5294e2; }
+#avatar-options button { padding: 4px; border: 2px solid transparent; background-image: none;
+                         background-color: transparent; box-shadow: none; }
+#avatar-options button:hover { border-color: #7c818c; }
+#avatar-options button.selected { border-color: #5294e2; background-color: #5294e2; }
 progressbar trough, progressbar progress { min-height: 10px; }
 """
+
+PENCIL_SVG = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+              b'<rect width="24" height="24" fill="#2f343f"/>'
+              b'<g fill="#ffffff"><path d="M5 16.2 L14.6 6.6 L17.4 9.4 L7.8 19 L5 19 Z"/>'
+              b'<path d="M15.6 5.6 L17 4.2 L19.8 7 L18.4 8.4 Z"/></g></svg>')
 
 PAGES = [("welcome", "Boas-vindas"), ("region", "Região e teclado"), ("disk", "Disco"),
          ("user", "Usuário"), ("summary", "Resumo"), ("install", "Instalação"),
@@ -121,6 +134,7 @@ class InstallerApp:
         self.layout = None
         self.plan = None
         self.username_touched = False
+        self.avatar = ""              # vazio = iniciais do nome de usuario
         self._suggesting = False
         self.slide_index = 0
         self.slides = sorted(glob.glob(os.path.join(ART_DIR, "slide*.png")))
@@ -233,10 +247,6 @@ class InstallerApp:
         box.pack_start(_label("Este assistente instala o Agbara Linux no seu computador. "
                               "Leva alguns minutos e você poderá desfazer tudo até clicar em Instalar."),
                        False, False, 0)
-        for text in ("btrfs com compressão e subvolumes (@, @home, @log, @cache)",
-                     "Criptografia opcional do disco (LUKS2)",
-                     "Arquivo de swap opcional"):
-            box.pack_start(_label("▪  " + text, css="field-label"), False, False, 0)
         art = os.path.join(ART_DIR, "welcome.png")
         if os.path.exists(art):
             try:
@@ -354,6 +364,8 @@ class InstallerApp:
     # -- disco --
     def _page_disk(self):
         box = _page_box("Disco e sistema de arquivos")
+        box.set_spacing(7)               # pagina densa: precisa caber sem rolagem
+        box.set_border_width(24)
         box.pack_start(_label("O Agbara Linux usa somente <b>btrfs</b>. Escolha onde instalar:",
                               markup=True), False, False, 0)
 
@@ -376,7 +388,7 @@ class InstallerApp:
         self.disk_view.get_selection().connect("changed", self._on_disk_selected)
         scroll = Gtk.ScrolledWindow()
         scroll.set_shadow_type(Gtk.ShadowType.IN)
-        scroll.set_min_content_height(110)
+        scroll.set_min_content_height(70)
         scroll.add(self.disk_view)
         box.pack_start(scroll, True, True, 0)
 
@@ -389,39 +401,44 @@ class InstallerApp:
         row.pack_end(btn, False, False, 0)
         box.pack_start(row, False, False, 0)
 
-        box.pack_start(_section("Criptografia e swap"), False, False, 0)
+        box.pack_start(_section("Criptografia do disco"), False, False, 0)
+        box.pack_start(_label("O disco é sempre criptografado (LUKS2). Esta senha será pedida toda vez "
+                              "que o computador ligar. Se você a esquecer, os dados não poderão ser "
+                              "recuperados."), False, False, 0)
         grid = _grid()
-        self.chk_encrypt = Gtk.CheckButton(label="Criptografar o disco (LUKS2)")
-        self.chk_encrypt.connect("toggled", self._on_encrypt_toggled)
-        grid.attach(self.chk_encrypt, 0, 0, 2, 1)
         self.pass1 = Gtk.Entry()
         self.pass1.set_visibility(False)
         self.pass2 = Gtk.Entry()
         self.pass2.set_visibility(False)
-        _row(grid, 1, "Senha de criptografia:", self.pass1)
-        _row(grid, 2, "Repita a senha:", self.pass2)
-        self.chk_swap = Gtk.CheckButton(label="Criar arquivo de swap (GiB):")
-        self.chk_swap.set_active(True)
-        self.spin_swap = Gtk.SpinButton.new_with_range(1, 64, 1)
-        ram_gib = int(round(backend.ram_bytes() / backend.GIB)) or 2
-        self.spin_swap.set_value(max(2, min(8, ram_gib)))
-        self.chk_swap.connect("toggled", lambda *_: self.spin_swap.set_sensitive(self.chk_swap.get_active()))
-        grid.attach(self.chk_swap, 0, 3, 1, 1)
-        grid.attach(self.spin_swap, 1, 3, 1, 1)
-        self.chk_rtc = Gtk.CheckButton(label="Relógio do hardware em hora local (necessário para dual boot com Windows)")
-        grid.attach(self.chk_rtc, 0, 4, 2, 1)
+        grid.set_row_spacing(6)
+        _row(grid, 0, "Senha de criptografia:", self.pass1)
+        _row(grid, 1, "Repita a senha:", self.pass2)
         box.pack_start(grid, False, False, 0)
-        box.pack_start(_label("Sem criptografia, o /boot fica em partição separada e a raiz em btrfs. "
-                              "Com criptografia, a senha será pedida a cada inicialização.",
-                              css="hint"), False, False, 0)
-        self._on_encrypt_toggled()
+
+        box.pack_start(_section("Arquivo de swap"), False, False, 0)
+        grid = _grid()
+        ram_gib = int(round(backend.ram_bytes() / backend.GIB)) or 2
+        self.auto_swap_gib = max(2, min(8, ram_gib))
+        self.rb_swap_auto = Gtk.RadioButton.new_with_label_from_widget(
+            None, "Automático (%d GiB, conforme a memória)" % self.auto_swap_gib)
+        self.rb_swap_manual = Gtk.RadioButton.new_with_label_from_widget(
+            self.rb_swap_auto, "Manual, em GiB (0 = sem swap):")
+        self.spin_swap = Gtk.SpinButton.new_with_range(0, 64, 1)
+        self.spin_swap.set_value(self.auto_swap_gib)
+        self.spin_swap.set_sensitive(False)
+        self.rb_swap_manual.connect(
+            "toggled", lambda *_: self.spin_swap.set_sensitive(self.rb_swap_manual.get_active()))
+        swap_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=18)
+        swap_row.pack_start(self.rb_swap_auto, False, False, 0)
+        swap_row.pack_start(self.rb_swap_manual, False, False, 0)
+        swap_row.pack_start(self.spin_swap, False, False, 0)
+        grid.set_row_spacing(6)
+        grid.attach(swap_row, 0, 0, 2, 1)
+        self.chk_rtc = Gtk.CheckButton(label="Relógio do hardware em hora local (necessário para dual boot com Windows)")
+        grid.attach(self.chk_rtc, 0, 1, 2, 1)
+        box.pack_start(grid, False, False, 0)
         self._refresh_disks()
         return box
-
-    def _on_encrypt_toggled(self, *_):
-        on = self.chk_encrypt.get_active()
-        self.pass1.set_sensitive(on)
-        self.pass2.set_sensitive(on)
 
     def _on_mode_toggled(self, *_):
         self._on_disk_selected()
@@ -496,7 +513,10 @@ class InstallerApp:
     # -- usuario --
     def _page_user(self):
         box = _page_box("Quem vai usar este computador?")
+        box.set_spacing(10)
+        box.pack_start(self._avatar_button(), False, False, 0)
         grid = _grid()
+        grid.set_row_spacing(8)
         grid.attach(_section("Seus dados"), 0, 0, 2, 1)
         self.e_full = Gtk.Entry()
         self.e_full.connect("changed", self._on_fullname_changed)
@@ -515,12 +535,92 @@ class InstallerApp:
         self.e_pw2 = Gtk.Entry()
         self.e_pw2.set_visibility(False)
         _row(grid, 7, "Repita a senha:", self.e_pw2)
-        self.chk_autologin = Gtk.CheckButton(label="Entrar automaticamente (sem pedir a senha no login)")
-        grid.attach(self.chk_autologin, 0, 8, 2, 1)
         box.pack_start(grid, False, False, 0)
         box.pack_start(_label("O usuário terá permissão de administrador (sudo). "
                               "A conta root fica bloqueada.", css="hint"), False, False, 0)
         return box
+
+    @staticmethod
+    def _pixbuf_from_png(data):
+        loader = GdkPixbuf.PixbufLoader.new_with_type("png")
+        loader.write(data)
+        loader.close()
+        return loader.get_pixbuf()
+
+    def _avatar_pixbuf(self, name, username, size):
+        try:
+            return self._pixbuf_from_png(avatar.png(name, username, size))
+        except (OSError, ValueError, subprocess.SubprocessError, GLib.Error):
+            return None
+
+    def _pencil_pixbuf(self):
+        try:
+            data = subprocess.run(["rsvg-convert", "-w", "28", "-h", "28"], input=PENCIL_SVG,
+                                  stdout=subprocess.PIPE, check=True, timeout=30).stdout
+            return self._pixbuf_from_png(data)
+        except (OSError, subprocess.SubprocessError, GLib.Error):
+            return None
+
+    def _avatar_button(self):
+        """A foto atual, centralizada, com um lapis no canto; o clique abre as opcoes."""
+        self.avatar_image = Gtk.Image()
+        overlay = Gtk.Overlay()
+        overlay.add(self.avatar_image)
+        pencil = Gtk.Image()
+        pix = self._pencil_pixbuf()
+        if pix:
+            pencil.set_from_pixbuf(pix)
+        pencil.set_halign(Gtk.Align.END)
+        pencil.set_valign(Gtk.Align.END)
+        overlay.add_overlay(pencil)
+        btn = Gtk.Button()
+        btn.set_name("avatar-edit")
+        btn.set_tooltip_text("Alterar foto de perfil")
+        btn.set_halign(Gtk.Align.CENTER)
+        btn.add(overlay)
+        btn.connect("clicked", self._on_edit_avatar)
+        self._update_avatar()
+        return btn
+
+    def _update_avatar(self, username=""):
+        pix = self._avatar_pixbuf(self.avatar, username, 96)
+        if pix:
+            self.avatar_image.set_from_pixbuf(pix)
+
+    def _avatar_dialog(self):
+        """Janela com as opcoes; cada botao responde com o indice da foto em self.avatar_names."""
+        self.avatar_names = [""] + avatar.presets()
+        dlg = Gtk.Dialog(title="Foto de perfil", transient_for=self.win, modal=True)
+        dlg.set_resizable(False)
+        dlg.add_button("Cancelar", Gtk.ResponseType.CANCEL)
+        grid = _grid()
+        grid.set_name("avatar-options")
+        grid.set_row_spacing(10)
+        grid.set_column_spacing(10)
+        grid.set_border_width(20)
+        for i, name in enumerate(self.avatar_names):
+            btn = Gtk.Button()
+            btn.set_tooltip_text(name[3:].replace("-", " ").capitalize() if name else "Iniciais")
+            image = Gtk.Image()
+            pix = self._avatar_pixbuf(name, self.e_user.get_text(), 80)
+            if pix:
+                image.set_from_pixbuf(pix)
+            btn.add(image)
+            if name == self.avatar:
+                btn.get_style_context().add_class("selected")
+            btn.connect("clicked", lambda _b, n=i: dlg.response(n))
+            grid.attach(btn, i % 3, i // 3, 1, 1)
+        dlg.get_content_area().add(grid)
+        return dlg
+
+    def _on_edit_avatar(self, *_):
+        dlg = self._avatar_dialog()
+        dlg.show_all()
+        choice = dlg.run()           # respostas negativas = cancelar/fechar
+        dlg.destroy()
+        if 0 <= choice < len(self.avatar_names):
+            self.avatar = self.avatar_names[choice]
+            self._update_avatar(self.e_user.get_text())
 
     def _on_fullname_changed(self, *_):
         if self.username_touched:
@@ -530,6 +630,7 @@ class InstallerApp:
         self._suggesting = False
 
     def _on_username_changed(self, *_):
+        self._update_avatar(self.e_user.get_text())
         if not self._suggesting:
             self.username_touched = True
 
@@ -649,11 +750,9 @@ class InstallerApp:
             return "Selecione um disco."
         if disk.is_live:
             return "Este disco contém o pendrive/ISO de instalação. Escolha outro disco."
-        encrypt = self.chk_encrypt.get_active()
-        if encrypt:
-            err = backend.validate_passphrase(self.pass1.get_text(), self.pass2.get_text())
-            if err:
-                return err
+        err = backend.validate_passphrase(self.pass1.get_text(), self.pass2.get_text())
+        if err:
+            return err
         uefi = backend.is_uefi()
         swap = self._swap_gib()
         try:
@@ -662,15 +761,15 @@ class InstallerApp:
                 if disk.size < needed:
                     return "O disco é pequeno demais: são necessários pelo menos %s%s." % (
                         backend.human_size(needed), " (incluindo o swap)" if swap else "")
-                self.layout = backend.make_erase_layout(disk.path, uefi, encrypt)
+                self.layout = backend.make_erase_layout(disk.path, uefi, True)
             else:
-                self.layout = backend.make_free_layout(disk, self._geometry(disk), uefi, encrypt, swap)
+                self.layout = backend.make_free_layout(disk, self._geometry(disk), uefi, True, swap)
         except backend.LayoutError as e:
             return str(e)
         return None
 
     def _swap_gib(self):
-        return self.spin_swap.get_value_as_int() if self.chk_swap.get_active() else 0
+        return self.auto_swap_gib if self.rb_swap_auto.get_active() else self.spin_swap.get_value_as_int()
 
     def _validate_user(self):
         for err in (backend.validate_fullname(self.e_full.get_text()),
@@ -688,7 +787,7 @@ class InstallerApp:
             disk=disk,
             mode="erase" if self.rb_erase.get_active() else "free",
             uefi=backend.is_uefi(),
-            encrypt=self.chk_encrypt.get_active(),
+            encrypt=True,
             layout=self.layout,
             locale=self.cb_locale.get_active_text(),
             timezone=self.cb_tz.get_active_text(),
@@ -698,9 +797,9 @@ class InstallerApp:
             username=self.e_user.get_text().strip(),
             fullname=self.e_full.get_text().strip(),
             swap_gib=self._swap_gib(),
-            autologin=self.chk_autologin.get_active(),
+            avatar=self.avatar,
             rtc_local=self.chk_rtc.get_active(),
-            passphrase=self.pass1.get_text() if self.chk_encrypt.get_active() else "",
+            passphrase=self.pass1.get_text(),
             password=self.e_pw1.get_text())
 
     def _enter_summary(self):

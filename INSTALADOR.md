@@ -21,8 +21,9 @@ Senhas só trafegam pelo stdin do worker e nunca vão para o log nem para a inte
 * **Somente btrfs.** Subvolumes `@`, `@home`, `@log`, `@cache` (+ `@swap`), `compress=zstd:3`, `noatime`,
   `discard=async` em SSD. `/boot` em partição btrfs separada (o GRUB lê sem desbloquear o LUKS) e a ESP em FAT32
   (exigência do UEFI).
-* **Criptografia opcional:** LUKS2 na partição raiz (`cryptroot`), senha pedida no boot.
-* **Swap em arquivo** (opcional) no subvolume `@swap` (`btrfs filesystem mkswapfile`). Hibernação não é configurada.
+* **Criptografia obrigatória** (LUKS2): a senha é pedida a cada inicialização.
+* **Foto de perfil**: opções prontas ou as iniciais do usuário. Não há login automático.
+* **Swap em arquivo** (automático ou manual) no subvolume `@swap` (`btrfs filesystem mkswapfile`). Hibernação não é configurada.
 * **Dois modos de disco:** apagar o disco inteiro (GPT novo: bios_grub + EFI + /boot + raiz) ou usar o **espaço livre**
   de um disco GPT (reaproveita a ESP existente; ideal para dual boot — o `os-prober` já vem ligado).
 * UEFI e BIOS (legado). O disco da ISO/pendrive de instalação não pode ser escolhido.
@@ -37,7 +38,7 @@ python3 -m unittest discover -s tests -v      # lógica, layouts, ordem dos coma
 ```
 
 Os testes automáticos não gravam em disco nem abrem GTK de verdade. **Antes de usar em hardware, teste a ISO numa VM**
-(com disco virtual vazio) nestes cenários: UEFI sem criptografia · UEFI com criptografia · BIOS · espaço livre ao lado
+(com disco virtual vazio) nestes cenários: UEFI (sempre com criptografia) · foto de perfil na tela de login · BIOS · espaço livre ao lado
 de outro sistema · com e sem swap · Secure Boot ligado · falha no meio da instalação seguida de nova tentativa (conferir o disco
 selecionado e o plano refeito).
 

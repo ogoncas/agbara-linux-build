@@ -148,7 +148,7 @@ class Configs(unittest.TestCase):
         self.assertIn('"XkbVariant" "abnt2"', b.xorg_keyboard_text("br", "abnt2"))
         self.assertNotIn("XkbVariant", b.xorg_keyboard_text("br", ""))
         self.assertIn("127.0.1.1\tpc", b.hosts_text("pc"))
-        self.assertIn("autologin-user=ana", b.lightdm_autologin_text("ana"))
+        self.assertIn("Icon=/var/lib/AccountsService/icons/ana", b.accountsservice_text("ana"))
 
     def test_xkb(self):
         txt = "! layout\n  br      Portuguese (Brazil)\n  us      English (US)\n! variant\n  abnt2   br: Portuguese (Brazil, ABNT2)\n  intl    us: English (US, intl.)\n! option\n  grp   Switching\n"
@@ -157,12 +157,12 @@ class Configs(unittest.TestCase):
         self.assertEqual(var["br"], [("abnt2", "Portuguese (Brazil, ABNT2)")])
 
 
-def make_plan(encrypt=False, swap=4, mode="erase", uefi=True, autologin=True):
+def make_plan(encrypt=False, swap=4, mode="erase", uefi=True):
     disk = b.parse_lsblk(LSBLK)[1]
     lay = b.make_erase_layout(disk.path, uefi, encrypt)
     return b.Plan(disk=disk, mode=mode, uefi=uefi, encrypt=encrypt, layout=lay, locale="pt_BR.UTF-8",
                   timezone="America/Sao_Paulo", kb_layout="br", kb_variant="abnt2", hostname="agbara-pc",
-                  username="ana", fullname="Ana Souza", swap_gib=swap, autologin=autologin,
+                  username="ana", fullname="Ana Souza", swap_gib=swap,
                   passphrase="SEGREDO-DE-DISCO-123", password="SENHA-DO-USUARIO-456")
 
 
@@ -476,7 +476,8 @@ class Interface(unittest.TestCase):
         setv(a.cb_locale.get_active_text, "pt_BR.UTF-8")
         setv(a.cb_tz.get_active_text, "America/Sao_Paulo")
         a.disk_view.get_selection.return_value.get_selected.return_value = (None, None)
-        a.chk_swap.get_active.return_value = False
+        a.rb_swap_auto.get_active.return_value = False
+        a.spin_swap.get_value_as_int.return_value = 0
         return a
 
     def test_constroi_e_valida_regiao(self):
@@ -504,7 +505,6 @@ class Interface(unittest.TestCase):
         a.disks = [disk]
         a._selected_disk = lambda: disk
         a.rb_erase.get_active.return_value = True
-        a.chk_encrypt.get_active.return_value = True
         a.pass1.get_text.return_value = "curta"
         a.pass2.get_text.return_value = "curta"
         self.assertIn("8 caracteres", a._validate_disk())
@@ -516,13 +516,23 @@ class Interface(unittest.TestCase):
         disk.is_live = False
         setv(a.cb_kb.get_active, a.kb_codes.index("br"))
         setv(a.cb_var.get_active, 0)
-        a.chk_swap.get_active.return_value = False
         for k, v in {"e_full": "Ana", "e_user": "ana", "e_host": "pc", "e_pw1": "s"}.items():
             getattr(a, k).get_text.return_value = v
         plan = a._build_plan()
         self.assertTrue(plan.encrypt)
         self.assertEqual((plan.username, plan.swap_gib, plan.passphrase), ("ana", 0, "senha-bem-longa"))
         self.assertNotIn("senha-bem-longa", repr(plan))
+
+    def test_escolha_da_foto(self):
+        a = self.app()
+        a.avatar_names = ["", "02-lua"]
+        dlg = mock.MagicMock()
+        a._avatar_dialog = lambda: dlg
+        a.e_user.get_text.return_value = "ana"
+        for response, expected in ((1, "02-lua"), (-6, "02-lua"), (0, "")):
+            dlg.run.return_value = response
+            a._on_edit_avatar()
+            self.assertEqual(a.avatar, expected)
 
     def test_mensagens_do_worker(self):
         a = self.app()
@@ -690,6 +700,25 @@ class SegurancaDoBuild(unittest.TestCase):
         root, p = self.run_hook("isto nao e uma chave\n")
         self.assertNotEqual(p.returncode, 0)
         self.assertFalse(os.path.exists(os.path.join(root, "etc/apt/sources.list.d/agbara-apt.list")))
+
+class Perfil(unittest.TestCase):
+    DIR = os.path.join(ROOT, "config/includes.chroot/usr/share/agbara-installer/avatars")
+
+    def test_iniciais(self):
+        import avatar
+        for user, text in (("ana.souza", "AS"), ("joao_da-silva", "JD"), ("mateus", "MA"), ("a", "A"), ("", "?")):
+            self.assertEqual(avatar.initials(user), text, user)
+        self.assertIn(b">AS</text>", avatar.svg("", "ana.souza"))
+
+    def test_fotos_prontas(self):
+        import xml.dom.minidom
+        import avatar
+        names = avatar.presets(self.DIR)
+        self.assertEqual(len(names), 8)
+        for n in names:
+            xml.dom.minidom.parseString(avatar.svg(n, "x", self.DIR))
+        with self.assertRaises(ValueError):
+            avatar.svg("../../etc/passwd", "x", self.DIR)
 
 
 if __name__ == "__main__":

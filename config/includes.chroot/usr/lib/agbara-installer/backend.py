@@ -22,6 +22,8 @@ import traceback
 from dataclasses import dataclass, field
 from typing import Callable, List, Optional, Tuple
 
+import avatar
+
 TARGET = "/target"
 TOP_MNT = "/run/agbara-btrfs-top"
 SQUASH_MNT = "/run/agbara-squashfs"
@@ -581,8 +583,8 @@ class Plan:
     username: str
     fullname: str
     swap_gib: int = 0
-    autologin: bool = False
     rtc_local: bool = False
+    avatar: str = ""                # foto pronta; vazio = iniciais
     passphrase: str = field(default="", repr=False)
     password: str = field(default="", repr=False)
 
@@ -608,8 +610,8 @@ def describe_plan(plan: Plan) -> List[Tuple[str, str]]:
     rows.append(("Idioma / fuso", "%s — %s" % (plan.locale, plan.timezone)))
     rows.append(("Teclado", plan.kb_layout + ("(%s)" % plan.kb_variant if plan.kb_variant else "")))
     rows.append(("Computador", plan.hostname))
-    rows.append(("Usuário", "%s (%s)%s" % (plan.username, plan.fullname,
-                                           ", entrada automática" if plan.autologin else "")))
+    rows.append(("Usuário", "%s (%s)" % (plan.username, plan.fullname)))
+    rows.append(("Foto de perfil", "escolhida" if plan.avatar else "iniciais do nome de usuário"))
     return rows
 
 
@@ -700,8 +702,8 @@ def hosts_text(hostname: str) -> str:
             "ff02::1\tip6-allnodes\nff02::2\tip6-allrouters\n") % hostname
 
 
-def lightdm_autologin_text(user: str) -> str:
-    return "[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\n" % user
+def accountsservice_text(user: str) -> str:
+    return "[User]\nIcon=/var/lib/AccountsService/icons/%s\nSystemAccount=false\n" % user
 
 
 # ----------------------------------------------------------------------------
@@ -1199,15 +1201,32 @@ class Installer:
             except OSError:
                 existing = set()
             groups = [g for g in USER_GROUPS if g in existing]
-            if plan.autologin:
-                groups += [g for g in ("nopasswdlogin", "autologin") if g in existing]
         self.r.chroot(["useradd", "-m", "-s", "/bin/bash", "-c", plan.fullname, "-G",
                        ",".join(groups), plan.username])
         self.r.chroot(["chpasswd"], input="%s:%s\n" % (plan.username, plan.password))
         self.r.chroot(["passwd", "-l", "root"])
-        if plan.autologin:
-            self.write("/etc/lightdm/lightdm.conf.d/60-agbara-autologin.conf",
-                       lightdm_autologin_text(plan.username))
+        self._set_avatar()
+
+    def _set_avatar(self) -> None:
+        """Foto na tela de login (AccountsService, pois o greeter nao le a pasta pessoal) e em ~/.face."""
+        user = self.plan.username
+        if self.dry:
+            self.r.log("foto de perfil: %s" % (self.plan.avatar or "iniciais"))
+            return
+        try:
+            data = avatar.png(self.plan.avatar, user)
+        except (OSError, ValueError, subprocess.SubprocessError) as e:
+            self.r.log("Aviso: não foi possível criar a foto de perfil: %s" % e)
+            return
+        for target in ("/var/lib/AccountsService/icons/" + user, "/home/%s/.face" % user):
+            path = self.path(target)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(data)
+            os.chmod(path, 0o644)
+        os.makedirs(self.path("/var/lib/AccountsService/users"), exist_ok=True)
+        self.write("/var/lib/AccountsService/users/" + user, accountsservice_text(user))
+        self.r.chroot(["chown", "%s:%s" % (user, user), "/home/%s/.face" % user])
 
     # ---- 6) remover live ------------------------------------------------------------------------
     def step_purge_live(self) -> None:
